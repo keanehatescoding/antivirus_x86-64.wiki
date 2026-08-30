@@ -81,3 +81,7 @@ Backed by `/proc/kernel_av_daemon_policy` (0644, single `atomic_t`). Resets to f
 - **Fail-open on timeout/no-daemon**, as above. **Addressed**: no longer a fixed choice — runtime-configurable via `avctl policy set`. Not called "fixed" outright since it's a genuine tradeoff, not a bug.
 - **Kernel netlink API surface is version-sensitive** — `genl_family` struct layout has changed across kernel versions (notably where `.policy` lives). This code targets the layout used in kernels 5.10+, covering all three CI targets (6.12/6.18/7.1.4).
 - `avd` now runs real detection logic (weighted YARA scoring with override tier, fuzzy hashing, quarantine) — see [[avd Daemon]] and [[Detection Rules]].
+
+## Automated coverage
+
+`tests/test_netlink.sh` (see [[Testing]]) exercises this channel directly: `GENL_ADMIN_PERM` enforcement, malformed/oversized-attribute `AV_C_VERDICT` rejection, portid pinning, daemon re-registration, and a real end-to-end scan/verdict round trip through the actual `avd` binary — the fixes above are no longer just documented, they're regression-tested on every pre-push run.

@@ -2,7 +2,7 @@
 
 ## Automated tests (`tests/`)
 
-Five scripts. Two run standalone anywhere (no kernel module or root needed); three run *inside your VM only*, not in CI.
+Six scripts. Two run standalone anywhere (no kernel module or root needed); four run *inside your VM only*, not in CI.
 
 | Script | Needs root/module? | What it checks |
 |---|---|---|
@@ -11,12 +11,13 @@ Five scripts. Two run standalone anywhere (no kernel module or root needed); thr
 | `test_sigtable.sh` | Loaded module | `avctl`/`/proc` protocol: add, list, del, rejection of malformed input |
 | `test_detection.sh` | Root (insmod/rmmod) | Full integration: build, load, run a clean command (must not be killed), run EICAR (must be detected and killed), unload |
 | `test_avd_socket.sh` | Root | `avd` control socket: `STATUS`/`VERDICTS RECENT` (via `socat`, skipped gracefully if absent), `avctl scan` (clean + EICAR), quarantine list/restore/delete — against a throwaway quarantine dir/socket, never touches the real ones |
+| `test_netlink.sh` | Root | Kernel↔`avd` Generic Netlink channel (see [[Netlink Protocol]]): a non-`CAP_NET_ADMIN` process can't send `AV_C_REGISTER`/`AV_C_VERDICT`; a malformed or oversized-attribute `AV_C_VERDICT` is rejected without wedging the module; portid pinning (only the currently-registered daemon's portid is honored); daemon re-registration (a second `AV_C_REGISTER` replaces the first); and a real end-to-end `AV_C_SCAN_REQUEST`/`AV_C_VERDICT` round trip via the actual `avd` binary, for both a clean and a YARA-only-malicious exec. Uses a throwaway genl test client (`tests/netlink_test_helper.c`, never linked into `avd` or any shipped binary) since `avd`'s own sends are fire-and-forget and can't observe rejections. |
 
 ```bash
-tests/run_all.sh          # runs all five, used by the pre-push hook
+tests/run_all.sh          # runs all six, used by the pre-push hook
 ```
 
-All five print a pass/fail count and exit non-zero on any failure. Run `test_detection.sh` from a fresh VM snapshot when testing anything touching `handler_pre`/`av_work_fn`.
+All six print a pass/fail count and exit non-zero on any failure. Run `test_detection.sh` from a fresh VM snapshot when testing anything touching `handler_pre`/`av_work_fn`.
 
 `tests/benchmark.sh` (v1.0.0, needs root) measures execve/openat hook overhead, module loaded vs. unloaded — report both raw baseline numbers and the loaded-vs-unloaded delta/ratio. Two scenarios worth benchmarking separately:
 - **`avd` not running**: measures just kernel-side hashing + signature lookup cost (`-ENOTCONN` immediately, no daemon wait).
